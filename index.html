@@ -1775,6 +1775,14 @@
                 </div>
 
                 <div class="form-group">
+                  <label class="form-label" for="coverImageUrl">
+                    <span>Brochure / Guide Cover Image URL</span>
+                    <span class="form-label-hint">Optional ATF cover mockup (omitted if empty)</span>
+                  </label>
+                  <input type="url" id="coverImageUrl" class="form-control font-mono" placeholder="https://.../brochure-cover.jpg">
+                </div>
+
+                <div class="form-group">
                   <label class="form-label" for="galleryUrls">
                     <span>Direct Photo URLs (One Per Line)</span>
                     <span class="form-label-hint">Optional direct image CDN links</span>
@@ -1800,6 +1808,26 @@
                 <span class="panel-tag">CONVERSION PIPELINE</span>
               </div>
               <div class="panel-body">
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label class="form-label" for="atfPhoneLayout">
+                      <span>Above-the-Fold Phone Layout</span>
+                      <span class="form-label-hint">ATF V2 spec</span>
+                    </label>
+                    <select id="atfPhoneLayout" class="form-control">
+                      <option value="lapeer" selected>Lapeer (V1) — Logo strip + small cover</option>
+                      <option value="banner">Banner (V2) — Faded top photo band</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="atfFormHeading">
+                      <span>Page 1 Form Card Heading</span>
+                      <span class="form-label-hint">4–6 words, value-named</span>
+                    </label>
+                    <input type="text" id="atfFormHeading" class="form-control" value="Get Our Prices and Packages">
+                  </div>
+                </div>
+
                 <div class="form-row-2">
                   <div class="form-group">
                     <label class="form-label" for="p1Cta">Page 1 CTA Button Label</label>
@@ -1879,6 +1907,23 @@
                 <span class="panel-tag">CUSTOM RULES</span>
               </div>
               <div class="panel-body">
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label class="form-label" for="runningAdContext">
+                      <span>Running Meta Ad Context</span>
+                      <span class="form-label-hint">Optional message match</span>
+                    </label>
+                    <input type="text" id="runningAdContext" class="form-control" placeholder="e.g. Headline, offer, or ad setting/place word">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="clientDoNots">
+                      <span>Client Do-Nots</span>
+                      <span class="form-label-hint">Hard exclusions</span>
+                    </label>
+                    <input type="text" id="clientDoNots" class="form-control" placeholder='e.g. "don&apos;t name the chef", "no discounts"'>
+                  </div>
+                </div>
+
                 <div class="form-group">
                   <label class="form-label" for="extraNotes">Special Instructions / Custom Directives</label>
                   <textarea id="extraNotes" class="form-control" rows="3" placeholder="e.g. Emphasize waterfront ceremony lawn, include bride & groom testimonials from the brochure, ensure luxury micro-animations on cards."></textarea>
@@ -1982,9 +2027,11 @@
       const FIELD_IDS = [
         "venueName", "venueLocation",
         "websiteUrl", "brochureUrl", "privacyPolicyUrl",
-        "logoImageUrl", "mediaFolderUrl", "galleryUrls",
+        "logoImageUrl", "mediaFolderUrl", "coverImageUrl", "galleryUrls",
+        "atfPhoneLayout", "atfFormHeading",
         "p1Iframe", "p2Iframe",
-        "p1Cta", "p2Cta", "extraNotes"
+        "p1Cta", "p2Cta",
+        "runningAdContext", "clientDoNots", "extraNotes"
       ];
 
       const FEATURE_MODULES = [
@@ -2218,11 +2265,16 @@
         const privacyPolicyUrl = val("privacyPolicyUrl");
         const logoImageUrl = val("logoImageUrl");
         const mediaFolderUrl = val("mediaFolderUrl");
+        const coverImageUrl = val("coverImageUrl");
         const galleryList = parseLines(val("galleryUrls"));
+        const atfPhoneLayout = val("atfPhoneLayout") || "lapeer";
+        const atfFormHeading = val("atfFormHeading") || "Get Our Prices and Packages";
         const p1Iframe = val("p1Iframe") || "[Insert Page 1 Iframe]";
         const p2Iframe = val("p2Iframe") || "[Insert Page 2 Iframe]";
         const p1Cta = val("p1Cta") || "Download Pricing Brochure";
         const p2Cta = val("p2Cta") || "Request a Tour";
+        const runningAdContext = val("runningAdContext");
+        const clientDoNots = val("clientDoNots");
         const extraNotes = val("extraNotes");
 
         const validExtras = extraUrls.filter((r) => r.url.trim());
@@ -2231,13 +2283,17 @@
         if (brochureUrl) sourceLines.push(`- Brochure / Packages: ${brochureUrl}`);
         if (privacyPolicyUrl) sourceLines.push(`- Privacy Policy Reference Page: ${privacyPolicyUrl}`);
         if (logoImageUrl) sourceLines.push(`- Official Venue Logo Image: ${logoImageUrl}`);
+        if (coverImageUrl) sourceLines.push(`- Brochure / Guide Cover Image: ${coverImageUrl}`);
         if (mediaFolderUrl) sourceLines.push(`- Photo Gallery / Media Library: ${mediaFolderUrl}`);
         validExtras.forEach((r) => {
           sourceLines.push(`- ${r.label.trim() || "Additional Resource"}: ${r.url.trim()}`);
         });
+        if (runningAdContext) sourceLines.push(`- Running Meta Ad Context (message match): ${runningAdContext}`);
+        if (clientDoNots) sourceLines.push(`- Client Do-Nots (hard exclusions): ${clientDoNots}`);
 
         const photoLines = [];
         if (logoImageUrl) photoLines.push(`- Official Venue Logo: ${logoImageUrl}`);
+        if (coverImageUrl) photoLines.push(`- Brochure / Guide Cover Image: ${coverImageUrl}`);
         if (mediaFolderUrl) photoLines.push(`- Media Library / Photo Gallery Source: ${mediaFolderUrl}`);
         if (galleryList.length) {
           galleryList.forEach((u, i) => photoLines.push(`- Venue Photo ${i + 1}: ${u}`));
@@ -2247,8 +2303,8 @@
           : `- No direct photo URLs were pasted; extract the official venue logo and real venue photography from the provided Website / Brochure URLs.`;
 
         const logoInstruction = logoImageUrl
-          ? `Use the actual venue logo image provided at ${logoImageUrl} across all pages and the footer (preserve aspect ratio and ensure clean contrast on both dark and light sections). No third-party or competing-venue logos.`
-          : `Extract and use the venue's actual official logo (SVG or transparent PNG) directly from the provided website URL (or brochure) if possible. Only fall back to a clean custom SVG wordmark/emblem reading "${venueName}" matching the venue's brand if the official logo image cannot be extracted. No third-party or competing-venue logos.`;
+          ? `Use the actual venue logo image provided at ${logoImageUrl} in a clean white top logo strip (\`.atf-nav\`, no nav links, phone number, or chat) and in the footer (preserve aspect ratio and clean contrast). No third-party or competing-venue logos.`
+          : `Extract and use the venue's actual official full-color logo (SVG or transparent PNG) directly from the provided website URL (or brochure) inside a white top logo strip (\`.atf-nav\`, no nav links, phone number, or chat). Only fall back to a clean custom wordmark (\`.atf-word\`) reading "${venueName}" if the official logo image cannot be extracted. No third-party or competing-venue logos.`;
 
         const ogImageText = "[Select the strongest wide landscape hero/cover image URL from the venue's real assets]";
 
@@ -2336,21 +2392,42 @@ ${photoBlock}
 ---
 
 ## 4) PAGE 1: PRICING BROCHURE LEAD MAGNET (\`/\`)
-- **Objective**: Capture name, email, and phone in exchange for the instant digital pricing brochure.
-- **Hero Section**:
-  - Compelling H1 highlighting the venue's distinctive setting in ${venueLocation}.
-  - Subhead addressing engaged couples planning weddings & celebrations.
-  - Visual focal point: High-impact hero imagery.
-- **Lead Capture Form Area**:
-  - Form Trigger / CTA: "${p1Cta}"
-  - Embed the GoHighLevel Page 1 Form:
+- **Objective**: Answer three questions in 3 seconds for cold Meta ad traffic on mobile & desktop: *Is this for my event, here? Do I believe it? What do I get if I fill this in?*
+
+### 4a) ABOVE-THE-FOLD MASTER SPEC (V2 — PHONE \`${atfPhoneLayout}\` + DESKTOP 1440)
+- **Top Logo Strip (\`.atf-nav\`)**: White bar (\`67px\` mobile / \`80px\` desktop) with official full-color logo only (or \`.atf-word\` fallback). **No menu, navigation links, phone number, or chat widget** (zero paid-traffic leaks).
+- **Layout Architecture**:
+  - **Phone (\`390px\`, mode: \`${atfPhoneLayout}\`)**: ${atfPhoneLayout === "banner" ? "Faded hero photo band on top (`300px` mobile / `400px` tablet) with `PRE_TITLE` and `HEADLINE` over its lower half -> `SUPPORTING_LINE` -> `REVIEW_QUOTE` with thin left accent border -> White Form Card (`#atf-form`) -> Large Brochure Cover -> 4 Benefit Pills (2x2 grid) -> Phone CTA button." : "Logo strip -> `PRE_TITLE` with short accent line before it -> 2–3 line `HEADLINE` -> Small Brochure Cover on left beside `SUPPORTING_LINE` & `REVIEW_QUOTE` -> White Form Card (`#atf-form`) -> Large Brochure Cover -> 4 Benefit Pills (2x2 grid) -> Phone CTA button."}
+  - **Desktop (\`1000px–1440px+\`, Tryphena V2)**: Full-bleed background hero photo darkened behind left-side copy (\`94% -> 62% -> 6%\` gradient + radial vignette) and clear on the right (people positioned at \`55–62%\` width in upper two-thirds). Left column: \`PRE_TITLE | RATING_LINE\` -> 2-line \`HEADLINE\` -> Brochure Cover on left (if available) beside \`SEE_LINK\`, \`SUPPORTING_LINE\`, \`REVIEW_QUOTE\`, and 4 Benefit Pills (2x2). Right column (\`420px–440px\`): White Form Card (\`#atf-form\`), keeping at least \`40–44px\` gap from the headline so the headline never runs under the form card.
+- **Above-the-Fold Copy & Truth Values (Strict Rules)**:
+  1. **\`PRE_TITLE\`**: 2–4 words (\`<= 28\` chars, at most \`HEADLINE_L1\` length + 4, never wider than Headline Line 1 on screen). Formula: Place + event or setting in her words (e.g., \`"${venueLocation} Weddings"\`). Never repeat a headline word. If running ad context is given, repeat its main place/setting word.
+  2. **\`RATING_LINE\`** (desktop beside pre-title after thin divider): \`"Rated [real number] by couples"\` (or \`"by guests"\` for other events) — ONLY if a verified rating summary with count/source exists; otherwise omit.
+  3. **\`HEADLINE_L1\` & \`HEADLINE_L2\` (H1)**: Title Case (minor words lowercase unless starting a line). **Exactly 2 lines on desktop**, 2–3 on phone. Max \`26\` chars per line (\`22\` if heading font is bold/wide), \`30–50\` chars combined. Line 1 ends with a comma. One clear idea; must pass the swap test (no competitor could run it). Join the last two words of each line with \`&nbsp;\` so no single word sits alone.
+  4. **\`SEE_LINK\`** (desktop only, above supporting line): \`"See pricing & packages"\` (or \`"See packages"\` if no pricing), italic accent color with right arrow (\`→\`), smooth-scrolls to \`#atf-form\`.
+  5. **\`SUPPORTING_LINE\`**: One sentence, \`90–140\` chars. Her day in order across 3 real beats tied only to ${venueName} (setting/privacy -> ceremony/portrait spot -> party/dinner/first dance). Wrap 2–3 key nouns in \`<b></b>\`. Speak to her (\`"your first dance"\`). Never repeat words from pre-title or headline. Join last two words with \`&nbsp;\`.
+  6. **\`REVIEW_QUOTE\` & \`REVIEWER\`**: Strongest 3–8 word sentence/clause from a real verified review, word-for-word, answering her #1 fear or proving the headline. Show reviewer as First Name + Last Initial with period (or first name only) + 5 stars; **never name the review platform** and **never use placeholder/stock-style reviews** (e.g., "Sarah M." with no venue detail). Heading font, italic, smaller than supporting text.
+  7. **\`PILL_1\` to \`PILL_4\`**: 4 practical benefit pills in a 2x2 grid answering real objections (weather plan, catering flexibility, guest capacity, setup/cleanup, no membership). Max \`22\` chars per pill; each row pair (\`1+2\`, \`3+4\`) \`<= 40\` chars total. Real verified facts only, no repeats, no unverified price promises.
+  8. **\`FORM_HEADING\`**: \`"${atfFormHeading}"\` (4–6 words, one line, Title Case, value-named offer — never \`"Contact Us"\` or \`"Submit Your Info"\`; join last two words with \`&nbsp;\`).
+  9. **\`BUTTON_TEXT\`** (phone CTA & sticky bar): \`"${p1Cta}"\` with right arrow (\`→\`), scrolling smoothly to \`#atf-form\`. Sticky bottom bar (\`.atf-sticky\`) appears **only** after both \`#atf-form\` and the inline phone button have scrolled out of view. The GHL form keeps its own internal submit button.
+  10. **\`HERO_URL\` & \`COVER_URL\`**: Hero photo MUST be a real non-stock photo showing people + emotion in a recognizable space of ${venueName} (never stock, AI, empty room, or door). Phone crop: faces in top 40% (\`lapeer\`) or top 130px band (\`banner\`). Desktop crop: people at 55–62% width in upper two-thirds. ${coverImageUrl ? `Use brochure cover image at ${coverImageUrl} (\`.atf-cov\` and \`.atf-big\`).` : "Use real brochure cover image if extracted from client assets; otherwise omit `.atf-cov` and `.atf-big`."}
+- **Hard Truth & BANNED List**:
+  - Never invent prices, capacities, spaces, inclusions, ratings, reviews, or drive times (prefix drive times with \`"About"\` unless an exact source states it).
+  - **BANNED Words & Patterns** (outside word-for-word reviews): *unforgettable, breathtaking, stunning, magical, fairytale, dream wedding, dream venue, venue of your dreams, perfect, picture-perfect, special day, love story, once in a lifetime, create memories, hidden gem, unique, nestled, elevate, seamless, dreamy, sweeping, unmatched, best-in-class, top-rated, look no further, imagine, affordable, budget, cheap, "without the price tag"*, em dashes (\`—\`), emojis, exclamation marks (\`!\`), slogan triplets (*"Your day. Your way."*), marketing-course words (*unlocked, secret, exclusive access*), or lines implying someone will call/chase her.${clientDoNots ? `\n  - **Client Do-Nots**: ${clientDoNots}` : ""}${runningAdContext ? `\n  - **Running Ad Message Match**: ${runningAdContext}` : ""}
+- **ATF Visual QA Gates**:
+  - Zero lone words on any line (\`&nbsp;\` between last two words of headline lines, supporting line, and form heading).
+  - Pre-title never wider than Headline Line 1; all ATF copy left-aligned (except form heading centered in card); every CTA button has a right arrow (\`→\`); no emojis; zero horizontal scroll from \`320px\` to \`1920px\`.
+
+- **Lead Capture Form Area (\`#atf-form\`)**:
+  - Form Card Heading: "${atfFormHeading}"
+  - Phone / Sticky CTA Label: "${p1Cta}"
+  - Embed the GoHighLevel Page 1 Form untouched inside \`.atf-fwrap\` with loading skeleton (\`.atf-skel\`) and \`is-ready\` reveal on iframe \`load\`, \`window.message\`, or 4s fallback:
 \`\`\`html
 ${p1Iframe}
 \`\`\`
   - **CRITICAL GHL MOBILE IFRAME RESILIENCE RULES (NEVER COLLAPSE TO 0PX)**:
-    1. **Prevent 0px Height Collapse**: In CSS, never apply \`height: 100%\` on the iframe without an explicit container \`min-height: 560px\`. Wrap the form: \`.ghl-form-wrap { width: 100%; min-height: 560px; position: relative; }\` and \`.ghl-form-wrap iframe { width: 100% !important; min-height: 560px; border: none; }\`.
+    1. **Prevent 0px Height Collapse**: In CSS, never apply \`height: 100%\` on the iframe without an explicit container \`min-height: 480px\` (or \`560px\`). Wrap the form: \`.atf-fwrap { width: 100%; min-height: 480px; position: relative; }\` and \`.atf-fwrap.is-ready { min-height: 0; }\` with \`.atf-fwrap iframe { width: 100% !important; border: none; display: block; }\`.
     2. **Render Inline on Mobile**: Keep the form visible directly in the section on both desktop and mobile; do not hide it behind \`display: none\` or an unlinked mobile popup.
-    3. **Preserve Dynamic Resizer Script**: Ensure \`<script src="https://link.msgsndr.com/js/form_embed.js"><\/script>\` is included directly after the iframe for postMessage height synchronization.
+    3. **Preserve Dynamic Resizer Script**: Ensure \`<script src="https://link.msgsndr.com/js/form_embed.js"><\/script>\` is loaded once per page for postMessage height synchronization.
     4. **No Overflow Clipping**: Avoid \`overflow: hidden\` on the immediate parent container to prevent iOS Safari WebKit cross-origin iframe rendering bugs.
 
 - **Key Highlights Section**:
@@ -2760,6 +2837,7 @@ ${p2Iframe}
         $("privacyPolicyUrl").value = "https://www.dokomanor.com/privacy-policy";
         $("logoImageUrl").value = "https://www.dokomanor.com/images/logo.png";
         $("mediaFolderUrl").value = "https://www.dokomanor.com/gallery";
+        $("coverImageUrl").value = "https://www.dokomanor.com/images/brochure-cover.jpg";
         $("galleryUrls").value = [
           "https://www.dokomanor.com/images/hero-lakeside.jpg",
           "https://www.dokomanor.com/images/ceremony-pergola.jpg",
@@ -2771,10 +2849,14 @@ ${p2Iframe}
         extraUrls = [
           { label: "Instagram", url: "https://www.instagram.com/dokomanor" }
         ];
+        $("atfPhoneLayout").value = "lapeer";
+        $("atfFormHeading").value = "Get Our Prices and Packages";
         $("p1Iframe").value = `<iframe src="https://api.leadconnectorhq.com/widget/form/EXAMPLE_BROCHURE_ID" style="width:100%;height:100%;border:none;" id="inline-EXAMPLE_BROCHURE_ID" data-form-name="Doko Manor Brochure" data-height="540"></iframe>\n<script src="https://link.msgsndr.com/js/form_embed.js"><\/script>`;
         $("p2Iframe").value = `<iframe src="https://api.leadconnectorhq.com/widget/form/EXAMPLE_TOUR_ID" style="width:100%;height:100%;border:none;" id="inline-EXAMPLE_TOUR_ID" data-form-name="Doko Manor Tour" data-height="680"></iframe>\n<script src="https://link.msgsndr.com/js/form_embed.js"><\/script>`;
         $("p1Cta").value = "Download Pricing Brochure";
         $("p2Cta").value = "Request a Tour";
+        $("runningAdContext").value = "Lakeside estate weddings in Blythewood — instant pricing brochure";
+        $("clientDoNots").value = "";
         $("extraNotes").value = "Emphasize lakeside ceremony lawn, private bridal dressing suite, and 250-guest ballroom reception capacity.";
         renderExtraUrls();
         onUpdate();
@@ -2797,6 +2879,8 @@ ${p2Iframe}
         if (!confirm("Clear all brief fields?")) return;
         localStorage.removeItem(STORAGE_KEY);
         $("briefForm").reset();
+        $("atfPhoneLayout").value = "lapeer";
+        $("atfFormHeading").value = "Get Our Prices and Packages";
         $("p1Cta").value = "Download Pricing Brochure";
         $("p2Cta").value = "Request a Tour";
         extraUrls = [{ label: "", url: "" }];
